@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tic Tac Toe 🎮</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .screen {
+      display: none;
+    }
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ── MENU SCREEN ── */
+    #menu {
+      gap: 24px;
+      text-align: center;
+    }
+
+    .title {
+      font-size: 3rem;
+      font-weight: 800;
+      color: white;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+
+    .subtitle {
+      font-size: 1.1rem;
+      color: rgba(255,255,255,0.8);
+    }
+
+    .mode-cards {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 8px;
+    }
+
+    .mode-card {
+      background: white;
+      border-radius: 20px;
+      padding: 32px 40px;
+      cursor: pointer;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #4f46e5;
+      border: 3px solid transparent;
+      transition: all 0.2s ease;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+      min-width: 180px;
+    }
+
+    .mode-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 14px 32px rgba(0,0,0,0.2);
+      border-color: #4f46e5;
+    }
+
+    .mode-card .mode-emoji {
+      font-size: 2.5rem;
+      display: block;
+      margin-bottom: 10px;
+    }
+
+    /* ── GAME SCREEN ── */
+    #game {
+      gap: 20px;
+    }
+
+    .scoreboard {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .score-card {
+      background: rgba(255,255,255,0.15);
+      border-radius: 14px;
+      padding: 12px 24px;
+      text-align: center;
+      color: white;
+      min-width: 90px;
+      backdrop-filter: blur(8px);
+      border: 2px solid transparent;
+      transition: border-color 0.3s;
+    }
+
+    .score-card.active-turn {
+      border-color: rgba(255,255,255,0.7);
+    }
+
+    .score-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      opacity: 0.8;
+    }
+
+    .score-value {
+      font-size: 2rem;
+      font-weight: 800;
+    }
+
+    .score-name {
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .turn-indicator {
+      color: white;
+      font-size: 1.1rem;
+      font-weight: 600;
+      height: 28px;
+      text-align: center;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 20px;
+      padding: 16px;
+      backdrop-filter: blur(8px);
+    }
+
+    .cell {
+      width: 100px;
+      height: 100px;
+      background: white;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      user-select: none;
+    }
+
+    .cell:hover:not(.taken) {
+      transform: scale(1.06);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.18);
+    }
+
+    .cell.taken {
+      cursor: default;
+    }
+
+    .cell.x {
+      color: #ef4444;
+    }
+
+    .cell.o {
+      color: #10b981;
+    }
+
+    .cell.winning {
+      background: #fef08a;
+      transform: scale(1.08);
+    }
+
+    /* ── RESULT OVERLAY ── */
+    #result-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(79, 70, 229, 0.85);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      backdrop-filter: blur(6px);
+      z-index: 10;
+    }
+
+    #result-overlay.show {
+      display: flex;
+    }
+
+    .result-emoji {
+      font-size: 5rem;
+      animation: pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes pop {
+      from { transform: scale(0); }
+      to   { transform: scale(1); }
+    }
+
+    .result-message {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: white;
+      text-align: center;
+      padding: 0 20px;
+    }
+
+    .result-buttons {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    /* ── BUTTONS ── */
+    .btn {
+      padding: 12px 28px;
+      border-radius: 50px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn-primary {
+      background: white;
+      color: #4f46e5;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+    }
+
+    .btn-secondary {
+      background: rgba(255,255,255,0.2);
+      color: white;
+      border: 2px solid rgba(255,255,255,0.5);
+    }
+
+    .btn-back {
+      color: rgba(255,255,255,0.8);
+      background: none;
+      border: none;
+      font-size: 0.9rem;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    @media (max-width: 380px) {
+      .cell { width: 85px; height: 85px; font-size: 2.2rem; }
+      .title { font-size: 2.2rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SCREEN 1: Menu -->
+  <div id="menu" class="screen active">
+    <div class="title">Tic Tac Toe</div>
+    <div class="subtitle">Choose how you want to play</div>
+    <div class="mode-cards">
+      <div class="mode-card" onclick="startGame('2player')">
+        <span class="mode-emoji">🧑‍🤝‍🧑</span>
+        2 Players
+      </div>
+      <div class="mode-card" onclick="startGame('computer')">
+        <span class="mode-emoji">🤖</span>
+        vs Computer
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 2: Game -->
+  <div id="game" class="screen">
+    <div class="scoreboard">
+      <div class="score-card" id="score-x">
+        <div class="score-label">Player</div>
+        <div class="score-name" id="name-x">X</div>
+        <div class="score-value" id="val-x">0</div>
+      </div>
+      <div class="score-card" id="score-draws">
+        <div class="score-label">Draws</div>
+        <div class="score-name">&nbsp;</div>
+        <div class="score-value" id="val-draws">0</div>
+      </div>
+      <div class="score-card" id="score-o">
+        <div class="score-label">Player</div>
+        <div class="score-name" id="name-o">O</div>
+        <div class="score-value" id="val-o">0</div>
+      </div>
+    </div>
+
+    <div class="turn-indicator" id="turn-indicator">X's turn</div>
+
+    <div class="board" id="board">
+      <!-- 9 cells generated by JS -->
+    </div>
+
+    <button class="btn-back" onclick="goToMenu()">← Back to menu</button>
+  </div>
+
+  <!-- RESULT OVERLAY (shown on top of game screen) -->
+  <div id="result-overlay">
+    <div class="result-emoji" id="result-emoji">🎉</div>
+    <div class="result-message" id="result-message">Player X wins!</div>
+    <div class="result-buttons">
+      <button class="btn btn-primary" onclick="playAgain()">Play Again</button>
+      <button class="btn btn-secondary" onclick="goToMenu()">Change Mode</button>
+    </div>
+  </div>
+
+  <script>
+    // ─────────────────────────────────────────────
+    // GAME STATE — all the information the game needs to remember
+    // ─────────────────────────────────────────────
+    let board = Array(9).fill('');   // 9 cells, each '' / 'X' / 'O'
+    let currentPlayer = 'X';
+    let mode = '2player';            // '2player' or 'computer'
+    let gameOver = false;
+    let scores = { X: 0, O: 0, draws: 0 };
+
+    // All 8 ways to win (indexes of the 9 cells: 0-8, left-to-right, top-to-bottom)
+    const WIN_COMBOS = [
+      [0,1,2], [3,4,5], [6,7,8],  // rows
+      [0,3,6], [1,4,7], [2,5,8],  // columns
+      [0,4,8], [2,4,6]            // diagonals
+    ];
+
+    // ─────────────────────────────────────────────
+    // SCREEN SWITCHING
+    // ─────────────────────────────────────────────
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function startGame(selectedMode) {
+      mode = selectedMode;
+      scores = { X: 0, O: 0, draws: 0 };
+
+      // Label the score cards based on mode
+      document.getElementById('name-x').textContent = 'You (X)';
+      document.getElementById('name-o').textContent = mode === 'computer' ? '🤖 (O)' : 'Friend (O)';
+      document.querySelector('#score-x .score-label').textContent = 'Player';
+      document.querySelector('#score-o .score-label').textContent = mode === 'computer' ? 'Computer' : 'Player';
+
+      updateScoreDisplay();
+      buildBoard();
+      resetRound();
+      showScreen('game');
+    }
+
+    function goToMenu() {
+      document.getElementById('result-overlay').classList.remove('show');
+      showScreen('menu');
+    }
+
+    // ─────────────────────────────────────────────
+    // BOARD SETUP
+    // ─────────────────────────────────────────────
+    function buildBoard() {
+      const boardEl = document.getElementById('board');
+      boardEl.innerHTML = '';
+      for (let i = 0; i < 9; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.dataset.index = i;
+        cell.addEventListener('click', () => handleClick(i));
+        boardEl.appendChild(cell);
+      }
+    }
+
+    function resetRound() {
+      board = Array(9).fill('');
+      currentPlayer = 'X';
+      gameOver = false;
+      document.getElementById('result-overlay').classList.remove('show');
+      document.querySelectorAll('.cell').forEach(cell => {
+        cell.className = 'cell';
+        cell.textContent = '';
+      });
+      updateTurnIndicator();
+      updateActiveCard();
+    }
+
+    // ─────────────────────────────────────────────
+    // PLAYER MOVE
+    // ─────────────────────────────────────────────
+    function handleClick(index) {
+      if (gameOver || board[index] !== '') return;
+      // In computer mode, only let the human (X) click
+      if (mode === 'computer' && currentPlayer === 'O') return;
+
+      placeMarker(index, currentPlayer);
+
+      const winner = checkWinner();
+      if (winner) return endRound(winner);
+      if (board.every(cell => cell !== '')) return endRound('draw');
+
+      currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+      updateTurnIndicator();
+      updateActiveCard();
+
+      if (mode === 'computer' && currentPlayer === 'O') {
+        // Small delay so the human can see their move before computer responds
+        setTimeout(computerMove, 400);
+      }
+    }
+
+    function placeMarker(index, player) {
+      board[index] = player;
+      const cell = document.querySelector(`.cell[data-index="${index}"]`);
+      cell.textContent = player;
+      cell.classList.add('taken', player.toLowerCase());
+    }
+
+    // ─────────────────────────────────────────────
+    // COMPUTER AI — three simple steps
+    // ─────────────────────────────────────────────
+    function computerMove() {
+      if (gameOver) return;
+
+      // Step 1: Can the computer win right now? Take that cell.
+      let move = findWinningMove('O');
+
+      // Step 2: Can the human win next turn? Block that cell.
+      if (move === -1) move = findWinningMove('X');
+
+      // Step 3: No urgent move — pick a random empty cell.
+      if (move === -1) {
+        const emptyCells = board.map((v, i) => v === '' ? i : -1).filter(i => i !== -1);
+        move = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+      }
+
+      placeMarker(move, 'O');
+
+      const winner = checkWinner();
+      if (winner) return endRound(winner);
+      if (board.every(cell => cell !== '')) return endRound('draw');
+
+      currentPlayer = 'X';
+      updateTurnIndicator();
+      updateActiveCard();
+    }
+
+    // Returns the index of a winning cell for `player`, or -1 if none exists
+    function findWinningMove(player) {
+      for (const [a, b, c] of WIN_COMBOS) {
+        const line = [board[a], board[b], board[c]];
+        // If two of the three cells are `player` and the third is empty → winning move
+        if (line.filter(v => v === player).length === 2 && line.includes('')) {
+          return [a, b, c][line.indexOf('')];
+        }
+      }
+      return -1;
+    }
+
+    // ─────────────────────────────────────────────
+    // WIN DETECTION
+    // ─────────────────────────────────────────────
+    function checkWinner() {
+      for (const [a, b, c] of WIN_COMBOS) {
+        if (board[a] && board[a] === board[b] && board[b] === board[c]) {
+          // Highlight winning cells
+          [a, b, c].forEach(i => document.querySelector(`.cell[data-index="${i}"]`).classList.add('winning'));
+          return board[a]; // 'X' or 'O'
+        }
+      }
+      return null;
+    }
+
+    // ─────────────────────────────────────────────
+    // END OF ROUND
+    // ─────────────────────────────────────────────
+    function endRound(result) {
+      gameOver = true;
+
+      if (result === 'draw') {
+        scores.draws++;
+        showResult('🤝', "It's a draw!");
+      } else {
+        scores[result]++;
+        const isComputer = mode === 'computer' && result === 'O';
+        const name = isComputer ? 'Computer' : `Player ${result}`;
+        showResult('🎉', `${name} wins!`);
+      }
+
+      updateScoreDisplay();
+    }
+
+    function showResult(emoji, message) {
+      document.getElementById('result-emoji').textContent = emoji;
+      document.getElementById('result-message').textContent = message;
+      document.getElementById('result-overlay').classList.add('show');
+    }
+
+    function playAgain() {
+      resetRound();
+    }
+
+    // ─────────────────────────────────────────────
+    // UI UPDATES
+    // ─────────────────────────────────────────────
+    function updateTurnIndicator() {
+      const isComputer = mode === 'computer' && currentPlayer === 'O';
+      document.getElementById('turn-indicator').textContent =
+        isComputer ? "🤖 Computer is thinking…" : `Player ${currentPlayer}'s turn`;
+    }
+
+    function updateActiveCard() {
+      document.getElementById('score-x').classList.toggle('active-turn', currentPlayer === 'X');
+      document.getElementById('score-o').classList.toggle('active-turn', currentPlayer === 'O');
+    }
+
+    function updateScoreDisplay() {
+      document.getElementById('val-x').textContent = scores.X;
+      document.getElementById('val-o').textContent = scores.O;
+      document.getElementById('val-draws').textContent = scores.draws;
+    }
+  </script>
+</body>
+</html>
